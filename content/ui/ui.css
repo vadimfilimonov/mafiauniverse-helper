@@ -8,16 +8,6 @@
   display: none !important;
 }
 
-/* Hide the current voting table until its body contains voting rows. */
-#TableOfCurrentVoting:not(:has(tbody > tr)) {
-  display: none !important;
-}
-
-/* NOTE: Keep the site's voting history as the source for the formatted view. */
-#Votings {
-  display: none !important;
-}
-
 /* Hide the site footer. */
 .mu-ui-footer {
   display: none !important;

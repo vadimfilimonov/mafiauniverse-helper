@@ -28,12 +28,6 @@ function updatePlayerNameAppearance(playerNameInput) {
   });
 }
 
-function updateGamePlayersAppearance(gamePlayersTable) {
-  const playerNameInputs = gamePlayersTable.querySelectorAll(PLAYER_NAME_SELECTOR);
-
-  playerNameInputs.forEach(updatePlayerNameAppearance);
-}
-
 function replaceOneGunHeading(gamePlayersTable) {
   const gunIcon = gamePlayersTable.querySelector(GUN_ICON_SELECTOR);
   const oneGunHeading = gunIcon?.closest("th");
@@ -47,11 +41,19 @@ function replaceOneGunHeading(gamePlayersTable) {
 }
 
 function applyGamePlayersAdjustments(gamePlayersTable) {
-  updateGamePlayersAppearance(gamePlayersTable);
+  gamePlayersTable.querySelectorAll(PLAYER_NAME_SELECTOR).forEach(updatePlayerNameAppearance);
   replaceOneGunHeading(gamePlayersTable);
 }
 
-function observeGamePlayersAdjustments(gamePlayersTable) {
+function initializeGamePlayers() {
+  const gamePlayersTable = document.querySelector(GAME_PLAYERS_TABLE_SELECTOR);
+  if (!(gamePlayersTable instanceof HTMLTableElement)) {
+    return;
+  }
+
+  gamePlayersTable.classList.add("mu-game-players");
+  applyGamePlayersAdjustments(gamePlayersTable);
+
   const gamePlayersObserver = new MutationObserver(() => {
     applyGamePlayersAdjustments(gamePlayersTable);
   });
@@ -62,19 +64,6 @@ function observeGamePlayersAdjustments(gamePlayersTable) {
     childList: true,
     subtree: true,
   });
-}
-
-function initializeGamePlayers() {
-  const gamePlayersTable = document.querySelector(GAME_PLAYERS_TABLE_SELECTOR);
-  const isGamePlayersTable = gamePlayersTable instanceof HTMLTableElement;
-
-  if (!isGamePlayersTable) {
-    return;
-  }
-
-  gamePlayersTable.classList.add("mu-game-players");
-  applyGamePlayersAdjustments(gamePlayersTable);
-  observeGamePlayersAdjustments(gamePlayersTable);
 }
 
 initializeGamePlayers();
