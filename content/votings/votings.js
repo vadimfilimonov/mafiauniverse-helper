@@ -129,6 +129,7 @@ function getVotingGroups(votings) {
 
 function createVotingCell(tagName, text) {
   const cell = document.createElement(tagName);
+  cell.className = "mu-votings__cell";
   cell.textContent = text;
 
   return cell;
@@ -145,8 +146,9 @@ function createVotingDataRow(
   playerNumbers = entries.map((entry) => entry.playerNumber),
 ) {
   const votingRow = document.createElement("tr");
-  votingRow.classList.add("voting-data-row");
-  votingRow.append(createVotingCell("th", label));
+  const labelCell = createVotingCell("th", label);
+  labelCell.classList.add("mu-votings__cell--label");
+  votingRow.append(labelCell);
 
   for (let playerIndex = 0; playerIndex < playersCount; playerIndex += 1) {
     const playerNumber = playerNumbers[playerIndex];
@@ -163,9 +165,9 @@ function createVotingDataRow(
     const isStayedTiedPlayer = tiedPlayersStayed && isMostVotedPlayer;
 
     if (isDepartedPlayer) {
-      cell.classList.add("departed-player");
+      cell.classList.add("mu-votings__cell--status-departed");
     } else if (isStayedTiedPlayer) {
-      cell.classList.add("stayed-player");
+      cell.classList.add("mu-votings__cell--status-stayed");
     }
 
     votingRow.append(cell);
@@ -282,6 +284,7 @@ function getFormattedVotingsContainer(votingsTable) {
 
   const newFormattedVotingsContainer = document.createElement("div");
   newFormattedVotingsContainer.id = FORMATTED_VOTINGS_ID;
+  newFormattedVotingsContainer.className = "mu-votings";
   votingsTable.insertAdjacentElement("afterend", newFormattedVotingsContainer);
 
   return newFormattedVotingsContainer;
@@ -290,7 +293,7 @@ function getFormattedVotingsContainer(votingsTable) {
 function createFormattedVotingsColumnGroup(playersCount) {
   const columnGroup = document.createElement("colgroup");
   const labelColumn = document.createElement("col");
-  labelColumn.classList.add("voting-label-column");
+  labelColumn.className = "mu-votings__label-column";
   columnGroup.append(labelColumn);
 
   for (let playerIndex = 0; playerIndex < playersCount; playerIndex += 1) {
@@ -313,6 +316,7 @@ function renderFormattedVotings(votingsTable) {
   const formattedVotingsContainer = getFormattedVotingsContainer(votingsTable);
   const formattedVotingsTable = document.createElement("table");
   formattedVotingsTable.className = votingsTable.className;
+  formattedVotingsTable.classList.add("mu-votings__table");
   const formattedVotingsBody = document.createElement("tbody");
 
   votingGroups.forEach((votingGroup, index) => {

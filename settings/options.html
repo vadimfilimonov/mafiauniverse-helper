@@ -1,0 +1,32 @@
+<!doctype html>
+<html class="settings-page" lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Настройки MafiaUniverse Helper</title>
+  <link rel="stylesheet" href="options.css">
+  <script defer src="options.js"></script>
+</head>
+<body>
+  <main class="settings-page__content">
+    <h1 class="settings-page__title" id="settings-title">Настройки MafiaUniverse Helper</h1>
+    <fieldset class="settings-page__list" id="features" aria-labelledby="settings-title" disabled>
+      <label class="settings-page__setting">
+        <input class="settings-page__checkbox" type="checkbox" id="autoSaveEnabled" aria-describedby="auto-save-description">
+        <span>
+          <strong class="settings-page__setting-title">Автосохранение</strong>
+          <span class="settings-page__description" id="auto-save-description">Сохраняет игру каждые пять минут и после перезагрузки страницы.</span>
+        </span>
+      </label>
+      <label class="settings-page__setting">
+        <input class="settings-page__checkbox" type="checkbox" id="gameImportEnabled" aria-describedby="game-import-description">
+        <span>
+          <strong class="settings-page__setting-title">Импорт игр</strong>
+          <span class="settings-page__description" id="game-import-description">Показывает панель вставки JSON над формой игры.</span>
+        </span>
+      </label>
+    </fieldset>
+    <p id="status" role="status"></p>
+  </main>
+</body>
+</html>

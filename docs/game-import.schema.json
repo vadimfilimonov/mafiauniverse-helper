@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Импорт одной игры в MafiaUniverse",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["polemicaId", "host", "winner", "comment", "players"],
+  "dependentRequired": {
+    "bestMove": ["firstShot"]
+  },
+  "properties": {
+    "polemicaId": {
+      "description": "ID матча Polemica в виде строки.",
+      "type": "string",
+      "pattern": "^[0-9]+$"
+    },
+    "host": { "$ref": "#/$defs/singleLineText" },
+    "hostId": {
+      "$ref": "#/$defs/profileId",
+      "description": "ID профиля ведущего в MafiaUniverse. Если ID неизвестен, поле можно опустить."
+    },
+    "winner": {
+      "enum": ["Мирные", "Мафия"]
+    },
+    "comment": {
+      "description": "Примечание. ID в первой строке «Игра #ID» должен совпадать с polemicaId. Ссылку Polemica расширение добавляет при импорте.",
+      "type": "string",
+      "pattern": "^Игра #([0-9]+)(?: - https://polemicagame\\.com/match/\\1)?[\\t ]*(?:\\r\\n|\\r|\\n|$)"
+    },
+    "gameNamePostfix": {
+      "description": "Текст суффикса названия без разделителя. После удаления пробелов по краям должна остаться непустая строка без переносов.",
+      "type": "string",
+      "pattern": "^\\s*\\S[^\\r\\n]*\\s*$"
+    },
+    "firstShot": {
+      "$ref": "#/$defs/seat",
+      "description": "Место игрока, убитого первым ночью."
+    },
+    "shouldFillBestMove": {
+      "description": "Разрешает записать непустой список bestMove.black в поле ЛХ игрока первого отстрела.",
+      "type": "boolean",
+      "default": false
+    },
+    "bestMove": {
+      "description": "Лучший ход для примечания. Списки black и red должны содержать разные места. Место wheel может входить в один из списков.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "black": { "$ref": "#/$defs/seatList" },
+        "red": { "$ref": "#/$defs/seatList" },
+        "wheel": { "$ref": "#/$defs/seat" }
+      }
+    },
+    "players": {
+      "description": "Игроки по их фактическим местам. Значения seat должны быть уникальны, порядок элементов произвольный.",
+      "type": "array",
+      "maxItems": 10,
+      "items": { "$ref": "#/$defs/player" }
+    }
+  },
+  "$defs": {
+    "singleLineText": {
+      "type": "string",
+      "pattern": "\\S",
+      "not": { "pattern": "[\\r\\n]" }
+    },
+    "profileId": {
+      "type": ["integer", "null"],
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "seat": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10
+    },
+    "seatList": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/seat" },
+      "uniqueItems": true
+    },
+    "player": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["seat", "nick", "muId", "role", "adjustment"],
+      "properties": {
+        "seat": { "$ref": "#/$defs/seat" },
+        "nick": { "$ref": "#/$defs/singleLineText" },
+        "muId": {
+          "$ref": "#/$defs/profileId",
+          "description": "ID профиля игрока в MafiaUniverse или null, если ID неизвестен."
+        },
+        "role": {
+          "enum": ["Мирный", "Шериф", "Мафия", "Дон"]
+        },
+        "adjustment": {
+          "description": "Готовый допбалл или штраф. Из итога в источнике вычитается 1 для победителей и 0 для проигравших.",
+          "type": "number",
+          "multipleOf": 0.01,
+          "minimum": -90071992547409.91,
+          "maximum": 90071992547409.91
+        },
+        "fouls": {
+          "description": "Общее число фолов. Ноль сбрасывает счётчик. Пропущенное поле сохраняет текущий счётчик.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5
+        }
+      }
+    }
+  }
+}

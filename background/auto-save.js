@@ -1,33 +1,26 @@
 const AUTO_SAVE_ALARM = "mafiauniverse-auto-save";
 const AUTO_SAVE_INTERVAL_MINUTES = 5;
+const AUTO_SAVE_SETTING = "autoSaveEnabled";
 const GAME_EDIT_URL = "https://mafiauniverse.org/Games/Edit";
 const GAME_EDIT_URL_PATTERN = `${GAME_EDIT_URL}*`;
+const AUTO_SAVE_ERROR = "[mafiauniverse-helper] Auto-save failed";
 
-// Prevent simultaneous lifecycle events from creating the alarm twice.
-let ensureAlarmPromise;
+// NOTE: Serialize timer updates across extension startup and rapid setting changes.
+let alarmUpdate = Promise.resolve();
 const reloadingGameTabIds = new Set();
 
-function ensureAutoSaveAlarm() {
-  const isAlarmSetupInProgress = ensureAlarmPromise !== undefined;
-
-  if (isAlarmSetupInProgress) {
-    return ensureAlarmPromise;
-  }
-
-  ensureAlarmPromise = chrome.alarms
-    .get(AUTO_SAVE_ALARM)
-    .then(async (alarm) => {
-      const hasExpectedAutoSavePeriod =
-        alarm?.periodInMinutes === AUTO_SAVE_INTERVAL_MINUTES;
-
-      if (hasExpectedAutoSavePeriod) {
+function updateAutoSaveAlarm() {
+  alarmUpdate = alarmUpdate
+    .then(async () => {
+      const settings = await chrome.storage.local.get(AUTO_SAVE_SETTING);
+      if (settings[AUTO_SAVE_SETTING] === false) {
+        await chrome.alarms.clear(AUTO_SAVE_ALARM);
         return;
       }
 
-      const hasOutdatedAutoSaveAlarm = alarm !== undefined;
-
-      if (hasOutdatedAutoSaveAlarm) {
-        await chrome.alarms.clear(AUTO_SAVE_ALARM);
+      const alarm = await chrome.alarms.get(AUTO_SAVE_ALARM);
+      if (alarm?.periodInMinutes === AUTO_SAVE_INTERVAL_MINUTES) {
+        return;
       }
 
       await chrome.alarms.create(AUTO_SAVE_ALARM, {
@@ -36,13 +29,8 @@ function ensureAutoSaveAlarm() {
       });
     })
     .catch((error) => {
-      console.error("[mafiauniverse-helper] Auto-save failed", error);
-    })
-    .finally(() => {
-      ensureAlarmPromise = undefined;
+      console.error(AUTO_SAVE_ERROR, error);
     });
-
-  return ensureAlarmPromise;
 }
 
 async function autoSaveTab(tab) {
@@ -55,7 +43,14 @@ async function autoSaveTab(tab) {
   try {
     await chrome.scripting.executeScript({
       target: { tabId: tab.id },
-      func: () => {
+      args: [AUTO_SAVE_SETTING],
+      func: async (setting) => {
+        const SAVE_BUTTON_NOT_FOUND = "[mafiauniverse-helper] SaveGameButton not found";
+        const settings = await chrome.storage.local.get(setting);
+        if (settings[setting] === false) {
+          return;
+        }
+
         const gameEndedCheckbox = document.getElementById("Ended");
         const shouldMarkGameAsEnded =
           gameEndedCheckbox instanceof HTMLInputElement &&
@@ -70,7 +65,7 @@ async function autoSaveTab(tab) {
         const saveButtonIsMissing = button === null;
 
         if (saveButtonIsMissing) {
-          console.warn("[mafiauniverse-helper] SaveGameButton not found");
+          console.warn(SAVE_BUTTON_NOT_FOUND);
           return;
         }
 
@@ -78,7 +73,7 @@ async function autoSaveTab(tab) {
       },
     });
   } catch (error) {
-    console.error("[mafiauniverse-helper] Auto-save failed", error);
+    console.error(AUTO_SAVE_ERROR, error);
   }
 }
 
@@ -87,16 +82,16 @@ async function handleAutoSave() {
     const tabs = await chrome.tabs.query({ url: GAME_EDIT_URL_PATTERN });
     await Promise.all(tabs.map(autoSaveTab));
   } catch (error) {
-    console.error("[mafiauniverse-helper] Auto-save failed", error);
+    console.error(AUTO_SAVE_ERROR, error);
   }
 }
 
-chrome.runtime.onInstalled.addListener(() => {
-  void ensureAutoSaveAlarm();
-});
-
-chrome.runtime.onStartup.addListener(() => {
-  void ensureAutoSaveAlarm();
+chrome.runtime.onInstalled.addListener(updateAutoSaveAlarm);
+chrome.runtime.onStartup.addListener(updateAutoSaveAlarm);
+chrome.storage.local.onChanged.addListener((changes) => {
+  if (Object.hasOwn(changes, AUTO_SAVE_SETTING)) {
+    updateAutoSaveAlarm();
+  }
 });
 
 chrome.alarms.onAlarm.addListener((alarm) => {
@@ -106,17 +101,15 @@ chrome.alarms.onAlarm.addListener((alarm) => {
 });
 
 chrome.webNavigation.onCommitted.addListener((details) => {
-  const isMainFrame = details.frameId === 0;
+  if (details.frameId !== 0) {
+    return;
+  }
   const isPageReloaded = details.transitionType === "reload";
   const isGameEditPage = details.url.startsWith(GAME_EDIT_URL);
-  const shouldAutoSaveAfterReload =
-    isMainFrame && isPageReloaded && isGameEditPage;
-  const shouldForgetPendingReload =
-    isMainFrame && !shouldAutoSaveAfterReload;
 
-  if (shouldAutoSaveAfterReload) {
+  if (isPageReloaded && isGameEditPage) {
     reloadingGameTabIds.add(details.tabId);
-  } else if (shouldForgetPendingReload) {
+  } else {
     reloadingGameTabIds.delete(details.tabId);
   }
 });
@@ -129,14 +122,12 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
   const isGameEditPageFullyLoaded =
     changeInfo.status === "complete" &&
     tab.url?.startsWith(GAME_EDIT_URL);
-  const pageWasReloaded =
-    isGameEditPageFullyLoaded && reloadingGameTabIds.delete(tabId);
   const shouldAutoSaveAfterReload =
-    pageWasReloaded && isGameEditPageFullyLoaded;
+    isGameEditPageFullyLoaded && reloadingGameTabIds.delete(tabId);
 
   if (shouldAutoSaveAfterReload) {
     void autoSaveTab(tab);
   }
 });
 
-void ensureAutoSaveAlarm();
+updateAutoSaveAlarm();

@@ -2,10 +2,13 @@ const GAME_PLAYERS_TABLE_SELECTOR = 'table[asp-for="GamePlayers"]';
 const PLAYER_NAME_SELECTOR = "input.GamePlayers_Player_Name";
 const PLAYER_VOTE_CONTROL_SELECTOR = '[id^="AddOnVote_"]';
 const GUN_ICON_SELECTOR = "thead .fa-gun";
+const ONE_GUN_HEADING = "ПУ";
 const ACTIVE_PLAYER_CONTROL_CLASS = "add-player-to-vote";
+const PLAYER_CONTROL_CLASS = "mu-game-players__control";
 const MUTED_PLAYER_NAME_CLASSES = [
   "text-muted",
   "text-decoration-line-through",
+  "mu-game-players__control--unavailable",
 ];
 
 function updatePlayerNameAppearance(playerNameInput) {
@@ -17,6 +20,8 @@ function updatePlayerNameAppearance(playerNameInput) {
     playerVoteControl?.classList.contains(ACTIVE_PLAYER_CONTROL_CLASS),
   );
 
+  playerNameInput.classList.toggle(PLAYER_CONTROL_CLASS, true);
+  playerVoteControl?.classList.toggle(PLAYER_CONTROL_CLASS, true);
   MUTED_PLAYER_NAME_CLASSES.forEach((className) => {
     playerNameInput.classList.toggle(className, !hasActivePlayerControl);
     playerVoteControl?.classList.toggle(className, !hasActivePlayerControl);
@@ -38,7 +43,7 @@ function replaceOneGunHeading(gamePlayersTable) {
     return;
   }
 
-  oneGunHeading.textContent = "ПУ";
+  oneGunHeading.textContent = ONE_GUN_HEADING;
 }
 
 function applyGamePlayersAdjustments(gamePlayersTable) {
@@ -67,6 +72,7 @@ function initializeGamePlayers() {
     return;
   }
 
+  gamePlayersTable.classList.add("mu-game-players");
   applyGamePlayersAdjustments(gamePlayersTable);
   observeGamePlayersAdjustments(gamePlayersTable);
 }
