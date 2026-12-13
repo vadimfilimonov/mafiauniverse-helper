@@ -2,10 +2,11 @@
   "manifest_version": 3,
   "name": "mafiauniverse-helper",
   "version": "0.1.0",
-  "description": "Automatically saves an open MafiaUniverse game every 5 minutes.",
+  "description": "Imports games from JSON and automatically saves open MafiaUniverse games every 5 minutes.",
   "permissions": [
     "alarms",
     "scripting",
+    "storage",
     "tabs",
     "webNavigation"
   ],
@@ -15,18 +16,24 @@
   "background": {
     "service_worker": "background/auto-save.js"
   },
+  "options_ui": {
+    "page": "settings/options.html",
+    "open_in_tab": true
+  },
   "content_scripts": [
     {
       "matches": ["https://mafiauniverse.org/Games/Edit*"],
       "css": [
         "content/ui/ui.css",
         "content/game-players/game-players.css",
-        "content/votings/votings.css"
+        "content/votings/votings.css",
+        "content/game-import/game-import.css"
       ],
       "js": [
         "content/ui/ui.js",
         "content/game-players/game-players.js",
-        "content/votings/votings.js"
+        "content/votings/votings.js",
+        "content/game-import/game-import.js"
       ]
     }
   ]
